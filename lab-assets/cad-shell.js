@@ -11,7 +11,7 @@ function native(name,types=[],args=[]){if(!ready)throw Error('Редактор �
 function focusCanvas(){canvas.focus({preventScroll:true});}
 const appModule = window.Module = {
  canvas, print: (...s)=>console.log(...s), printErr: (...s)=>console.error(...s),
- onCadReady:()=>{ready=true;buttons.forEach(id=>element(id).disabled=false);out.dataset.ready='true';status('Готово. Выберите инструмент на панели редактора.');},
+ onCadReady:()=>{ready=true;buttons.forEach(id=>element(id).disabled=false);out.dataset.ready='true';status('');},
  onCadError:text=>{console.error(text);status(text);},
  onAbort:()=>{ready=false;delete out.dataset.ready;buttons.forEach(id=>element(id).disabled=true);status('Редактор не запустился. Проверьте поддержку WebGL 2 и перезагрузите страницу.');}
 };

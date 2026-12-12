@@ -1,0 +1,933 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,16 +1,18 @@
+-﻿cmake_minimum_required(VERSION 3.26)
++cmake_minimum_required(VERSION 3.26)
+ project(ourpaint)
+ 
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ set(CMAKE_CXX_STANDARD 20)
+ 
+-enable_testing()
++add_compile_options(-fexceptions -DGLFW_INCLUDE_NONE -DEIGEN_DONT_VECTORIZE)
++add_link_options(-fexceptions)
++set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+ 
+ include(cmake/Dependencies.cmake)
+ include(cmake/OurPaintTests.cmake)
+ 
+ add_subdirectory(src/app/editor)
+-add_subdirectory(src/app/ourpaint_qt)
++
+ add_subdirectory(src/app/ourpaint_imgui)
+ add_subdirectory(src/app/project)
+ 
+@@ -21,6 +23,6 @@
+ 
+ add_subdirectory(third_party)
+ 
+-add_subdirectory(tests)
++
+ 
+ 
+--- a/cmake/Dependencies.cmake
++++ b/cmake/Dependencies.cmake
+@@ -19,28 +19,6 @@
+ 
+ set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libraries" FORCE)
+ 
+-# zlib
+-FetchContent_Declare(
+-    zlib
+-    GIT_REPOSITORY https://github.com/madler/zlib.git
+-    GIT_TAG        v1.3.2
+-)
+-
+-set(ZLIB_BUILD_SHARED OFF CACHE BOOL "Build shared zlib" FORCE)
+-set(ZLIB_BUILD_STATIC ON  CACHE BOOL "Build static zlib" FORCE)
+-set(ZLIB_BUILD_TESTING OFF CACHE BOOL "Build zlib tests" FORCE)
+-set(ZLIB_INSTALL OFF CACHE BOOL "Install zlib" FORCE)
+-
+-FetchContent_MakeAvailable(zlib)
+-
+-if(NOT TARGET ZLIB::ZLIB)
+-    add_library(ZLIB::ZLIB ALIAS zlibstatic)
+-endif()
+-
+-set(ZLIB_USE_STATIC_LIBS ON CACHE BOOL "Use static zlib" FORCE)
+-set(ZLIB_LIBRARY zlibstatic CACHE STRING "zlib target" FORCE)
+-set(ZLIB_INCLUDE_DIR "${zlib_SOURCE_DIR}" CACHE PATH "zlib include directory" FORCE)
+-
+ # FreeType
+ FetchContent_Declare(
+     freetype
+@@ -48,8 +26,8 @@
+     GIT_TAG        VER-2-14-3
+ )
+ 
+-set(FT_DISABLE_ZLIB OFF CACHE BOOL "Enable ZLIB" FORCE)
+-set(FT_REQUIRE_ZLIB ON CACHE BOOL "Require ZLIB" FORCE)
++set(FT_DISABLE_ZLIB ON CACHE BOOL "No compressed font inputs needed" FORCE)
++set(FT_REQUIRE_ZLIB OFF CACHE BOOL "ZLIB is optional" FORCE)
+ 
+ set(FT_DISABLE_BZIP2 ON CACHE BOOL "Disable BZIP2" FORCE)
+ set(FT_DISABLE_PNG ON CACHE BOOL "Disable PNG" FORCE)
+--- a/third_party/CMakeLists.txt
++++ b/third_party/CMakeLists.txt
+@@ -1,9 +1,9 @@
+-add_library(glad STATIC glad/src/gl.c)
+-target_include_directories(glad PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
+-
++add_library(glad INTERFACE)
++target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/webgl-headers)
+ add_subdirectory(DCM EXCLUDE_FROM_ALL)
+-add_subdirectory(UI)
+-add_subdirectory(glfw)
++add_library(glfw INTERFACE)
++target_compile_options(glfw INTERFACE -sUSE_GLFW=3)
++target_link_options(glfw INTERFACE -sUSE_GLFW=3)
+ 
+ add_library(imgui
+         imgui/imgui.cpp
+@@ -14,6 +14,7 @@
+         imgui/backends/imgui_impl_glfw.cpp
+         imgui/backends/imgui_impl_opengl3.cpp
+ )
++target_compile_definitions(imgui PRIVATE IMGUI_IMPL_OPENGL_ES3)
+ target_include_directories(imgui PUBLIC
+         imgui/
+         imgui/backends
+--- a/third_party/DCM/math/CMakeLists.txt
++++ b/third_party/DCM/math/CMakeLists.txt
+@@ -1,66 +1,66 @@
+-cmake_minimum_required(VERSION 3.20)
+-
+-set(CMAKE_OBJECT_PATH_MAX 300 CACHE INTERNAL "")
+-
++cmake_minimum_required(VERSION 3.20)
++
++set(CMAKE_OBJECT_PATH_MAX 300 CACHE INTERNAL "")
++
+ project(Math)
+ enable_testing()
+-
+-set(CMAKE_CXX_STANDARD 20)
+-set(CMAKE_CXX_STANDARD_REQUIRED True)
+-
+-include(FetchContent)
+-
+-set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+-set(EIGEN_LEAVE_TEST_IN_ALL OFF CACHE BOOL "" FORCE)
+-
+-FetchContent_Declare(
+-        eigen
+-        GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
+-        GIT_TAG         3.4.0
+-)
+-FetchContent_MakeAvailable(eigen)
+-include_directories(${eigen_SOURCE_DIR})
+-# Отключаем тестирование и сборку примеров Eigen (меньше будет warnings)
+-set(EIGEN_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+-set(EIGEN_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+-
+-set(MATH_CORE_SOURCES
+-        src/core/Function.cc
++
++set(CMAKE_CXX_STANDARD 20)
++set(CMAKE_CXX_STANDARD_REQUIRED True)
++
++include(FetchContent)
++
++set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
++set(EIGEN_LEAVE_TEST_IN_ALL OFF CACHE BOOL "" FORCE)
++
++FetchContent_Declare(
++        eigen
++        GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
++        GIT_TAG         3.4.0
++)
++add_library(Eigen3::Eigen INTERFACE IMPORTED GLOBAL)
++set_target_properties(Eigen3::Eigen PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${FETCHCONTENT_SOURCE_DIR_EIGEN}")
++# Отключаем тестирование и сборку примеров Eigen (меньше будет warnings)
++set(EIGEN_BUILD_TESTING OFF CACHE BOOL "" FORCE)
++set(EIGEN_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
++
++set(MATH_CORE_SOURCES
++        src/core/Function.cc
+         src/core/ErrorFunctions.cc
+-)
+-
+-set(MATH_DECOMPOSITION_SOURCES
+-        src/decomposition/QR.cc
+-        src/decomposition/SparseQR.cc
+-)
+-
+-set(MATH_CORE_HEADERS
+-        headers/core/Function.h
++)
++
++set(MATH_DECOMPOSITION_SOURCES
++        src/decomposition/QR.cc
++        src/decomposition/SparseQR.cc
++)
++
++set(MATH_CORE_HEADERS
++        headers/core/Function.h
+         headers/core/ErrorFunction.h
+-)
+-
+-set(MATH_LINEAR_ALGEBRA_HEADERS
+-        headers/linear_algebra/Matrix.h
+-        headers/linear_algebra/SparseMatrix.h
+-)
+-
+-set(MATH_DECOMPOSITION_HEADERS
+-        headers/decomposition/QR.h
+-        headers/decomposition/SparseQR.h
+-        headers/decomposition/ordering/SparseQrColamd.h
+-)
+-
+-set(MATH_GRAPH_HEADERS
+-        headers/graph/Graph.h
+-        headers/graph/GraphObjects.h
+-        headers/graph/InheritanceGraph.h
+-        headers/graph/Politicians.h
+-)
+-
+-set(MATH_OPTIMIZER_BASE_HEADERS
+-        headers/optimizers/base/Optimizer.h
+-)
+-
++)
++
++set(MATH_LINEAR_ALGEBRA_HEADERS
++        headers/linear_algebra/Matrix.h
++        headers/linear_algebra/SparseMatrix.h
++)
++
++set(MATH_DECOMPOSITION_HEADERS
++        headers/decomposition/QR.h
++        headers/decomposition/SparseQR.h
++        headers/decomposition/ordering/SparseQrColamd.h
++)
++
++set(MATH_GRAPH_HEADERS
++        headers/graph/Graph.h
++        headers/graph/GraphObjects.h
++        headers/graph/InheritanceGraph.h
++        headers/graph/Politicians.h
++)
++
++set(MATH_OPTIMIZER_BASE_HEADERS
++        headers/optimizers/base/Optimizer.h
++)
++
+ set(MATH_MATRIX_OPTIMIZER_SOURCES
+         src/optimizers/matrix/GradientOptimizer.cc
+         src/optimizers/matrix/NewtonOptimizer.cc
+@@ -71,7 +71,7 @@
+         src/optimizers/matrix/sparse/SparseDogLegSolver.cc
+         src/optimizers/matrix/sparse/SparseLevenbergMarquardtSolver.cc
+ )
+-
++
+ set(MATH_MATRIX_OPTIMIZER_HEADERS
+         headers/optimizers/matrix/MatrixOptimizer.h
+         headers/optimizers/matrix/GradientOptimizer.h
+@@ -83,24 +83,24 @@
+         headers/optimizers/matrix/sparse/SparseDogLegSolver.h
+         headers/optimizers/matrix/sparse/SparseLevenbergMarquardtSolver.h
+ )
+-
+-set(MATH_EIGEN_OPTIMIZER_SOURCES
+-        src/optimizers/eigen/StochasticGradientOptimizer.cc
+-        src/optimizers/eigen/AdamOptimizer.cc
+-)
+-
+-set(MATH_EIGEN_OPTIMIZER_HEADERS
+-        headers/optimizers/eigen/EigenOptimizer.h
+-        headers/optimizers/eigen/AdamOptimizer.h
+-        headers/optimizers/eigen/StochasticGradientOptimizer.h
+-        headers/optimizers/eigen/LMForTest.h
+-        headers/optimizers/eigen/LMWithSparse.h
+-)
+-
+-set(MATH_TASK_BASE_HEADERS
+-        headers/tasks/base/Task.h
+-)
+-
++
++set(MATH_EIGEN_OPTIMIZER_SOURCES
++        src/optimizers/eigen/StochasticGradientOptimizer.cc
++        src/optimizers/eigen/AdamOptimizer.cc
++)
++
++set(MATH_EIGEN_OPTIMIZER_HEADERS
++        headers/optimizers/eigen/EigenOptimizer.h
++        headers/optimizers/eigen/AdamOptimizer.h
++        headers/optimizers/eigen/StochasticGradientOptimizer.h
++        headers/optimizers/eigen/LMForTest.h
++        headers/optimizers/eigen/LMWithSparse.h
++)
++
++set(MATH_TASK_BASE_HEADERS
++        headers/tasks/base/Task.h
++)
++
+ set(MATH_MATRIX_TASK_HEADERS
+         headers/tasks/matrix/TaskMatrix.h
+         headers/tasks/matrix/TaskF.h
+@@ -108,70 +108,70 @@
+         headers/tasks/matrix/SparseLSMTask.h
+         headers/tasks/matrix/SparseSystemTask.h
+ )
+-
+-set(MATH_EIGEN_TASK_HEADERS
+-        headers/tasks/eigen/TaskEigen.h
+-        headers/tasks/eigen/LSMFORLMTask.h
+-)
+-
+-add_library(Math
+-        ${MATH_CORE_SOURCES}
+-        ${MATH_DECOMPOSITION_SOURCES}
+-        ${MATH_MATRIX_OPTIMIZER_SOURCES}
+-        ${MATH_EIGEN_OPTIMIZER_SOURCES}
+-)
+-
+-target_sources(Math PRIVATE
+-        ${MATH_CORE_HEADERS}
+-        ${MATH_LINEAR_ALGEBRA_HEADERS}
+-        ${MATH_DECOMPOSITION_HEADERS}
+-        ${MATH_GRAPH_HEADERS}
+-        ${MATH_OPTIMIZER_BASE_HEADERS}
+-        ${MATH_MATRIX_OPTIMIZER_HEADERS}
+-        ${MATH_EIGEN_OPTIMIZER_HEADERS}
+-        ${MATH_TASK_BASE_HEADERS}
+-        ${MATH_MATRIX_TASK_HEADERS}
+-        ${MATH_EIGEN_TASK_HEADERS}
+-)
+-
+-source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "Source Files" FILES
+-        ${MATH_CORE_SOURCES}
+-        ${MATH_DECOMPOSITION_SOURCES}
+-        ${MATH_MATRIX_OPTIMIZER_SOURCES}
+-        ${MATH_EIGEN_OPTIMIZER_SOURCES}
+-)
+-
+-source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/headers" PREFIX "Header Files" FILES
+-        ${MATH_CORE_HEADERS}
+-        ${MATH_LINEAR_ALGEBRA_HEADERS}
+-        ${MATH_DECOMPOSITION_HEADERS}
+-        ${MATH_GRAPH_HEADERS}
+-        ${MATH_OPTIMIZER_BASE_HEADERS}
+-        ${MATH_MATRIX_OPTIMIZER_HEADERS}
+-        ${MATH_EIGEN_OPTIMIZER_HEADERS}
+-        ${MATH_TASK_BASE_HEADERS}
+-        ${MATH_MATRIX_TASK_HEADERS}
+-        ${MATH_EIGEN_TASK_HEADERS}
+-)
+-
+-target_include_directories(Math
+-    PUBLIC
+-        headers
+-        headers/core
+-        headers/linear_algebra
+-        headers/optimizers
+-        headers/optimizers/base
+-        headers/optimizers/matrix
+-        headers/optimizers/eigen
+-        headers/decomposition
+-        headers/decomposition/ordering
+-        headers/graph
+-        headers/tasks
+-        headers/tasks/base
+-        headers/tasks/matrix
+-        headers/tasks/eigen
+-)
+-
++
++set(MATH_EIGEN_TASK_HEADERS
++        headers/tasks/eigen/TaskEigen.h
++        headers/tasks/eigen/LSMFORLMTask.h
++)
++
++add_library(Math
++        ${MATH_CORE_SOURCES}
++        ${MATH_DECOMPOSITION_SOURCES}
++        ${MATH_MATRIX_OPTIMIZER_SOURCES}
++        ${MATH_EIGEN_OPTIMIZER_SOURCES}
++)
++
++target_sources(Math PRIVATE
++        ${MATH_CORE_HEADERS}
++        ${MATH_LINEAR_ALGEBRA_HEADERS}
++        ${MATH_DECOMPOSITION_HEADERS}
++        ${MATH_GRAPH_HEADERS}
++        ${MATH_OPTIMIZER_BASE_HEADERS}
++        ${MATH_MATRIX_OPTIMIZER_HEADERS}
++        ${MATH_EIGEN_OPTIMIZER_HEADERS}
++        ${MATH_TASK_BASE_HEADERS}
++        ${MATH_MATRIX_TASK_HEADERS}
++        ${MATH_EIGEN_TASK_HEADERS}
++)
++
++source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/src" PREFIX "Source Files" FILES
++        ${MATH_CORE_SOURCES}
++        ${MATH_DECOMPOSITION_SOURCES}
++        ${MATH_MATRIX_OPTIMIZER_SOURCES}
++        ${MATH_EIGEN_OPTIMIZER_SOURCES}
++)
++
++source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/headers" PREFIX "Header Files" FILES
++        ${MATH_CORE_HEADERS}
++        ${MATH_LINEAR_ALGEBRA_HEADERS}
++        ${MATH_DECOMPOSITION_HEADERS}
++        ${MATH_GRAPH_HEADERS}
++        ${MATH_OPTIMIZER_BASE_HEADERS}
++        ${MATH_MATRIX_OPTIMIZER_HEADERS}
++        ${MATH_EIGEN_OPTIMIZER_HEADERS}
++        ${MATH_TASK_BASE_HEADERS}
++        ${MATH_MATRIX_TASK_HEADERS}
++        ${MATH_EIGEN_TASK_HEADERS}
++)
++
++target_include_directories(Math
++    PUBLIC
++        headers
++        headers/core
++        headers/linear_algebra
++        headers/optimizers
++        headers/optimizers/base
++        headers/optimizers/matrix
++        headers/optimizers/eigen
++        headers/decomposition
++        headers/decomposition/ordering
++        headers/graph
++        headers/tasks
++        headers/tasks/base
++        headers/tasks/matrix
++        headers/tasks/eigen
++)
++
+ target_link_libraries(Math
+     PUBLIC Eigen3::Eigen
+ )
+@@ -191,24 +191,24 @@
+         message(FATAL_ERROR "MATH_ENABLE_SANITIZERS requires GCC/Clang on Unix or LLVM-MinGW with sanitizer runtimes")
+     endif()
+ endif()
+-
+-add_subdirectory(tests)
+-
+-set(TYPE_OF_COMPILING BOOL 1)
+-if (TYPE_OF_COMPILING)
+-    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+-        target_compile_options(Math PRIVATE -Wall -Wextra -Wpedantic)
+-    elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+-        #target_compile_options(Math PRIVATE /W4)
+-    endif ()
+-endif ()
+-
+-set(TYPE_OF_OPTIMIZATION BOOL 1)
+-if (TYPE_OF_OPTIMIZATION)
+-    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
++
++add_subdirectory(tests)
++
++set(TYPE_OF_COMPILING BOOL 1)
++if (TYPE_OF_COMPILING)
++    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
++        target_compile_options(Math PRIVATE -Wall -Wextra -Wpedantic)
++    elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
++        #target_compile_options(Math PRIVATE /W4)
++    endif ()
++endif ()
++
++set(TYPE_OF_OPTIMIZATION BOOL 1)
++if (TYPE_OF_OPTIMIZATION)
++    if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+         # Finite checks require IEEE floating point semantics.
+         target_compile_options(Math PRIVATE $<$<CONFIG:Release>:-O3>)
+-    elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+-        set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2")
+-    endif ()
+-endif ()
++    elseif (CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
++        set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2")
++    endif ()
++endif ()
+--- /dev/null
++++ b/third_party/webgl-headers/glad/gl.h
+@@ -0,0 +1,2 @@
++#pragma once
++#include <GLES3/gl3.h>
+--- a/src/app/project/NativeFile.cc
++++ b/src/app/project/NativeFile.cc
+@@ -9,7 +9,7 @@
+ 
+ #ifdef _WIN32
+ #include <windows.h>
+-#elif defined(__linux__)
++#else
+ #include <cerrno>
+ #include <cstdio>
+ #include <fcntl.h>
+--- a/src/app/editor/tool/ConstraintTool.cc
++++ b/src/app/editor/tool/ConstraintTool.cc
+@@ -1,3 +1,4 @@
++#include <numbers>
+ #include "ConstraintTool.h"
+ 
+ #include <iostream>
+--- a/src/app/editor/ViewportController.h
++++ b/src/app/editor/ViewportController.h
+@@ -50,6 +50,16 @@
+     void setSiblingRedrawCallback(std::function<void()> callback) { redrawSiblings_ = std::move(callback); }
+     void requestRedraw();
+     void setContinuousRedraw(bool enable);
++#ifdef __EMSCRIPTEN__
++    void fitWebBounds(const render::RectD& box) {
++        const double w = std::max(1.0, box.width());
++        const double h = std::max(1.0, box.height());
++        camera2D_.setCenter(box.center());
++        camera2D_.setZoom(0.73 * std::min(camera2D_.wLogical() / w, camera2D_.hLogical() / h));
++        updateConstraintLayout();
++        requestRedraw();
++    }
++#endif
+ 
+ private:
+     void updateConstraintLayout();
+--- a/src/render/OpenGLRenderTarget.cc
++++ b/src/render/OpenGLRenderTarget.cc
+@@ -99,7 +99,7 @@
+     GLint previousDrawFramebuffer = 0;
+     GLboolean previousColorMask[4];
+     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDrawFramebuffer);
+-    glGetBooleani_v(GL_COLOR_WRITEMASK, 0, previousColorMask);
++    glGetBooleanv(GL_COLOR_WRITEMASK, previousColorMask);
+     const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
+ 
+     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer_);
+@@ -109,14 +109,14 @@
+     // Use the indexed mask for attachment 0: the non-indexed glColorMask() would also
+     // overwrite masks belonging to other draw buffers in a caller's multi-target pass.
+     glDisable(GL_SCISSOR_TEST);
+-    glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+ 
+     // Clear color attachment 0 directly. Unlike glClearColor() + glClear(), this leaves
+     // the window/UI clear color unchanged. Alpha 1 makes the viewport image opaque.
+     const GLfloat color[] = {red, green, blue, alpha};
+     glClearBufferfv(GL_COLOR, 0, color);
+ 
+-    glColorMaski(0, previousColorMask[0], previousColorMask[1], previousColorMask[2], previousColorMask[3]);
++    glColorMask(previousColorMask[0], previousColorMask[1], previousColorMask[2], previousColorMask[3]);
+     if (scissorWasEnabled) {
+         glEnable(GL_SCISSOR_TEST);
+     }
+--- a/src/render/OpenGL2dRenderer.cc
++++ b/src/render/OpenGL2dRenderer.cc
+@@ -805,7 +805,7 @@
+     // Using SRC_ALPHA for alpha too would punch translucent holes into the FBO;
+     // ImGui would then blend the already composited colors against its dark background.
+     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+-    glEnable(GL_MULTISAMPLE);
++
+ }
+ 
+ bool OpenGL2dRenderer::initGridPipeline() {
+@@ -1283,7 +1283,7 @@
+         glTexImage2D(
+             GL_TEXTURE_2D,
+             0,
+-            GL_RED,
++            GL_R8,
+             face->glyph->bitmap.width,
+             face->glyph->bitmap.rows,
+             0,
+--- a/src/app/ourpaint_imgui/CMakeLists.txt
++++ b/src/app/ourpaint_imgui/CMakeLists.txt
+@@ -71,3 +71,13 @@
+ 
+ set_target_properties(ourpaint_imgui PROPERTIES WIN32_EXECUTABLE TRUE)
+ 
++
++set_target_properties(ourpaint_imgui PROPERTIES SUFFIX ".js")
++target_link_options(ourpaint_imgui PRIVATE
++    -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
++    -sSTACK_SIZE=4194304 -sSTACK_OVERFLOW_CHECK=2 -sALLOW_MEMORY_GROWTH=1
++    -sENVIRONMENT=web -sNO_EXIT_RUNTIME=1 -sFORCE_FILESYSTEM=1
++    -sEXPORTED_RUNTIME_METHODS=FS,ccall,cwrap
++    "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/src/render/shaders@/shaders"
++    "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/third_party/fonts/B612/B612-Regular.ttf@/fonts/B612/B612-Regular.ttf"
++)
+--- a/src/app/ourpaint_imgui/main.cc
++++ b/src/app/ourpaint_imgui/main.cc
+@@ -1,4 +1,6 @@
+ #include <stdio.h>
++#include <emscripten.h>
++#include <emscripten/html5.h>
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -85,6 +87,29 @@
+ void draw(app::ViewportController* controller);
+ input::Modifiers modifiers(const ImGuiIO& io);
+ 
++static int (*openWebFile)(const char*) = nullptr;
++static int (*saveWebFile)(const char*) = nullptr;
++static int (*newWebFile)() = nullptr;
++static std::optional<render::RectD> pendingWebFrame;
++extern "C" {
++EMSCRIPTEN_KEEPALIVE int cad_open(const char* path) {
++    try { return openWebFile && path ? openWebFile(path) : 0; } catch (...) { return 0; }
++}
++EMSCRIPTEN_KEEPALIVE int cad_save(const char* path) {
++    try { return saveWebFile && path ? saveWebFile(path) : 0; } catch (...) { return 0; }
++}
++EMSCRIPTEN_KEEPALIVE int cad_frame(double minX, double minY, double maxX, double maxY) {
++    if (!std::isfinite(minX) || !std::isfinite(minY) || !std::isfinite(maxX) ||
++        !std::isfinite(maxY) || minX >= maxX || minY >= maxY) return 0;
++    pendingWebFrame = render::RectD{{minX, minY}, {maxX, maxY}};
++    return 1;
++}
++EMSCRIPTEN_KEEPALIVE int cad_new() {
++    try { return newWebFile ? newWebFile() : 0; } catch (...) { return 0; }
++}
++}
++
++
+ int main(int argc, char** argv) {
+     glfwSetErrorCallback(glfw_error_callback);
+     if (!glfwInit()) {
+@@ -92,10 +117,11 @@
+     }
+ 
+     // Select GL version + let the backend select a GLSL version
+-    const char* glsl_version = nullptr;
++    const char* glsl_version = "#version 300 es";
++    glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
+     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
++    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
++
+ 
+     // Create a window without title bar and borders
+     //glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+@@ -103,24 +129,16 @@
+     // glfwGetPrimaryMonitor returns a pointer (GLFWmonitor*) to the OS-designated primary monitor (or NULL if none are found).
+     // ImGui_ImplGlfw_GetContentScaleForMonitor takes a monitor pointer (GLFWmonitor*)
+     // and returns its DPR as a float (1.5f for 150%).
+-    float main_scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
++    static float main_scale = 1.0f;
+     std::cout << "DPR: " << main_scale << '\n';
+ 
+-    GLFWwindow* window = glfwCreateWindow((int)(1280 * main_scale), (int)(800 * main_scale), "OurPaint", nullptr, nullptr);
++    static GLFWwindow* window = glfwCreateWindow((int)(1280 * main_scale), (int)(800 * main_scale), "OurPaint", nullptr, nullptr);
+     if (window == nullptr) {
++        EM_ASM({ if (Module["onCadError"]) Module["onCadError"]("WebGL 2 недоступен. Откройте редактор в браузере с поддержкой WebGL 2."); });
+         return 1;
+     }
+     glfwMakeContextCurrent(window);
+ 
+-    if (!gladLoadGL(glfwGetProcAddress)) {
+-        fprintf(stderr, "Failed to initialize GLAD\n");
+-        glfwDestroyWindow(window);
+-        glfwTerminate();
+-        return 1;
+-    }
+-
+-    glfwSwapInterval(0);  // Disable vsync
+-
+     // Setup icons and tools
+     const float bakeScale = 2.0f * main_scale; // supersample * DPI
+     const auto loadIcon = [bakeScale](const char* svg) { return LoadTextureFromSVG(svg, bakeScale); };
+@@ -131,9 +149,9 @@
+         GLuint icon;
+     };
+ 
+-    const Tool construction{"Normal / Construction (X)", ToolId::Construction, loadIcon(icons::icons::construction)};
++    static const Tool construction{"Normal / Construction (X)", ToolId::Construction, loadIcon(icons::icons::construction)};
+ 
+-    const Tool primitives[] = {
++    static const Tool primitives[] = {
+         {"Point"  , ToolId::Point          , loadIcon(icons::primitives::point)          },
+         {"Line"   , ToolId::Line           , loadIcon(icons::primitives::line)           },
+         {"Circle" , ToolId::CircleByRadius , loadIcon(icons::primitives::circleByRadius) },
+@@ -141,7 +159,7 @@
+         {"Nurbs"  , ToolId::Nurbs          , loadIcon(icons::primitives::beze)           },
+     };
+ 
+-    const Tool constraints[] = {
++    static const Tool constraints[] = {
+         {"Distance"      , ToolId::Distance           , loadIcon(icons::constraints::Distance)      },
+         {"VDistance"     , ToolId::VerticalDistance   , loadIcon(icons::constraints::VDistance)     },
+         {"HDistance"     , ToolId::HorizontalDistance , loadIcon(icons::constraints::HDistance)     },
+@@ -164,7 +182,8 @@
+     // Setup Dear ImGui context
+     IMGUI_CHECKVERSION();
+     ImGui::CreateContext();
+-    ImGuiIO& io = ImGui::GetIO();
++    static ImGuiIO& io = ImGui::GetIO();
++    io.IniFilename = nullptr;
+     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+ 
+ 
+@@ -190,6 +209,7 @@
+ 
+     // Setup Platform/Renderer backends
+     ImGui_ImplGlfw_InitForOpenGL(window, true);
++    ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
+     ImGui_ImplOpenGL3_Init(glsl_version);
+ 
+ 
+@@ -199,19 +219,39 @@
+         // Destruction is in reverse order: view first, then host/FBO, then document.
+         // All of them leave this scope before the GLFW context is destroyed.
+ 
+-        app::UIController controller;
+-        const app::DocumentId document_id = controller.createDocument("Untitled");
+-        const app::ViewId view_id = controller.createDocumentView(document_id);
++        static app::UIController controller;
++        static app::DocumentId document_id = controller.createDocument("Untitled");
++        static app::ViewId view_id = controller.createDocumentView(document_id);
+         controller.setActiveDocumentView(view_id);
+-        app::ViewportController* viewport_controller = controller.findViewport(view_id);
++        static app::ViewportController* viewport_controller = controller.findViewport(view_id);
+         if (!viewport_controller) {
++            EM_ASM({ if (Module["onCadError"]) Module["onCadError"]("Не удалось открыть окно эскиза."); });
+             return 1;
+         }
+ 
+-        std::optional<ToolId> parameterTool;
+-        double parameterValue = 1.0;
+-        bool openParameterPopup = false;
+-        const auto toolButton = [&](const char* label, ToolId tool, GLuint icon) {
++        static auto activate = [](app::DocumentId next) {
++            if (next == document_id) return 1;
++            const auto view = controller.createDocumentView(next);
++            auto* vp = controller.findViewport(view);
++            if (!vp) return 0;
++            const auto old = document_id;
++            document_id = next;
++            view_id = view;
++            viewport_controller = vp;
++            controller.setActiveDocumentView(view_id);
++            controller.closeDocument(old);
++            return 1;
++        };
++        openWebFile = [](const char* path) {
++            const auto result = controller.openDocument(path);
++            return result ? activate(result.value()) : 0;
++        };
++        saveWebFile = [](const char* path) { return controller.saveDocumentAs(document_id, path) ? 1 : 0; };
++        newWebFile = []() { return activate(controller.createDocument("Untitled")); };
++        static std::optional<ToolId> parameterTool;
++        static double parameterValue = 1.0;
++        static bool openParameterPopup = false;
++        static const auto toolButton = [&](const char* label, ToolId tool, GLuint icon) {
+             const auto selected = controller.activeToolId(view_id);
+ 
+             ImGui::PushID(label);
+@@ -247,16 +287,8 @@
+         };
+ 
+         // Rendering and ImGui share the same context and frame schedule.
+-        while (!glfwWindowShouldClose(window)) {
+-            // GLFW's ImGui backend receives all native events. The embedded CAD region
+-            // then forwards only its own interaction through ImGuiViewportHost: globally
+-            // discarding WantCaptureMouse would discard input to our own image as well.
+-            glfwWaitEvents();
+-            if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {
+-                ImGui_ImplGlfw_Sleep(10);
+-                continue;
+-            }
+-
++        static auto frame = [&]() {
++            glfwPollEvents();
+             // Start the Dear ImGui frame
+             ImGui_ImplOpenGL3_NewFrame();
+             ImGui_ImplGlfw_NewFrame();
+@@ -304,7 +336,7 @@
+                 ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);        // No button border
+                 ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 5));  // Inner padding
+ 
+-                if (ImGui::BeginChild("Toolbar", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoScrollbar)) {
++                if (ImGui::BeginChild("Toolbar", ImVec2(0, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_HorizontalScrollbar)) {
+                     // Group primitives
+                     ImGui::BeginGroup();
+                     for (auto& e : primitives) {
+@@ -342,7 +374,12 @@
+ 
+                     // Group experimental
+                     ImGui::BeginGroup();
+-                    ImGui::Text("DOFs: %d", controller.getDOFs(document_id));
++                    const int dofs = controller.getDOFs(document_id);
++                    ImGui::Text("DOFs: %d", dofs);
++                    EM_ASM({
++                        const e = document.getElementById('cad-status');
++                        if (e && e.dataset.dof !== String($0)) e.dataset.dof = String($0);
++                    }, dofs);
+                     ImGui::EndGroup();
+                 }
+ 
+@@ -405,19 +442,14 @@
+             }
+ 
+             glfwSwapBuffers(window);
+-        }
+-
++            static bool reported = false;
++            if (!reported) {
++                reported = true;
++                EM_ASM({ if (Module["onCadReady"]) Module["onCadReady"](); });
++            }
++        };
++        emscripten_set_main_loop_arg([](void* state) { (*static_cast<decltype(frame)*>(state))(); }, &frame, 0, true);
+     }
+-
+-
+-    // Cleanup
+-    ImGui_ImplOpenGL3_Shutdown();
+-    ImGui_ImplGlfw_Shutdown();
+-    ImGui::DestroyContext();
+-
+-    glfwDestroyWindow(window);
+-    glfwTerminate();
+-
+     return 0;
+ }
+ 
+@@ -461,6 +493,10 @@
+     glViewport(0, 0, target_.width(), target_.height());
+ 
+     controller->onResize({width, height, static_cast<float>(ratio)});
++    if (pendingWebFrame) {
++        controller->fitWebBounds(*pendingWebFrame);
++        pendingWebFrame.reset();
++    }
+ 
+     dispatchInput(origin.x, origin.y, available.x, available.y, hovered, controller, newSize);
+ 
+--- a/src/render/shaders/rect.vert
++++ b/src/render/shaders/rect.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout(location = 0) in vec2 aQuadPos;   // [-1,1] x [-1,1]
+ layout(location = 1) in vec2 aCenter;    // per-instance
+--- a/src/render/shaders/line.frag
++++ b/src/render/shaders/line.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 vLocalPos;
+ 
+--- a/src/render/shaders/line.vert
++++ b/src/render/shaders/line.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout(location = 0) in vec2 aQuadPos;    // x in [0,1], y in [-1,1]
+ layout(location = 1) in vec2 aP0;
+--- a/src/render/shaders/point.frag
++++ b/src/render/shaders/point.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 vLocalPos;
+ 
+--- a/src/render/shaders/grid.vert
++++ b/src/render/shaders/grid.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout (location = 0) in vec2 aPos;
+ 
+--- a/src/render/shaders/point.vert
++++ b/src/render/shaders/point.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout(location = 0) in vec2 aQuadPos;
+ layout(location = 1) in vec2 aCenter;
+--- a/src/render/shaders/grid.frag
++++ b/src/render/shaders/grid.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 vNdcPos;
+ out vec4 FragColor;
+--- a/src/render/shaders/text.frag
++++ b/src/render/shaders/text.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 TexCoords;
+ out vec4 color;
+--- a/src/render/shaders/circle.vert
++++ b/src/render/shaders/circle.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout(location = 0) in vec2 aQuadPos;
+ layout(location = 1) in vec2 aCenter;
+--- a/src/render/shaders/circle.frag
++++ b/src/render/shaders/circle.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 vLocalPos;
+ in float vHalfWidthLocal;
+--- a/src/render/shaders/rect.frag
++++ b/src/render/shaders/rect.frag
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ in vec2 vLocalPos; // [-1, 1]
+ 
+--- a/src/render/shaders/text.vert
++++ b/src/render/shaders/text.vert
+@@ -1,4 +1,6 @@
+-#version 330 core
++#version 300 es
++precision highp float;
++precision highp int;
+ 
+ layout (location = 0) in vec4 vertex; // <vec2 pos, vec2 tex>
+ out vec2 TexCoords;

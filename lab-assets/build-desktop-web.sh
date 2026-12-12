@@ -17,4 +17,5 @@ emcmake cmake -G Ninja -S "$SRC" -B "$BUILD" \
   -DFETCHCONTENT_SOURCE_DIR_EIGEN="$DEPS/eigen" \
   -DENABLE_MEMCHECK=OFF -DHAVE_UNISTD_H=ON -DHAVE_FCNTL_H=ON
 cmake --build "$BUILD" --target ourpaint_imgui -j"${JOBS:-5}"
-install -m 0644 "$BUILD/src/app/ourpaint_imgui/"ourpaint_imgui.{js,wasm} "$OUTPUT/"
+install -m 0644 "$BUILD/src/app/ourpaint_imgui/ourpaint_imgui.js" "$OUTPUT/ourpaint_imgui-v2.js"
+install -m 0644 "$BUILD/src/app/ourpaint_imgui/ourpaint_imgui.wasm" "$OUTPUT/ourpaint_imgui-v2.wasm"

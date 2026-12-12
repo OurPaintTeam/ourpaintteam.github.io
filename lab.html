@@ -14,14 +14,16 @@
     .lab-page .lab-intro{padding-bottom:22px}
     .lab-kicker{color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.06em;margin:0 0 6px}
     .lab-page .lab-intro h1{margin-top:0}
-    .lab-frame{display:block;width:100%;height:clamp(475px,72vh,850px);border:1px solid var(--line);border-radius:12px;background:var(--panel)}
     .lab-tools{display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}
-    .lab-tools a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+    
     .lab-page .header-actions{margin-left:auto}
     .lab-page .site-footer{padding-inline:56px}
-    @media(max-width:760px){.lab-page .site-footer{padding-inline:0}.lab-frame{height:clamp(465px,72vh,650px)}}
+    @media(max-width:760px){.lab-page .site-footer{padding-inline:0}}
     @media(max-width:390px){.lab-page .brand b{display:none}}
   </style>
+  <link rel="stylesheet" href="lab-assets/cad-shell.css">
+  <script defer src="lab-assets/cad-shell.js"></script>
+  <script defer src="lab-assets/ourpaint_imgui.js"></script>
 </head>
 <body class="lab-page">
   <script>try{if(localStorage.getItem('ourpaint-theme')==='dark')document.body.classList.add('dark')}catch{}</script>
@@ -50,10 +52,24 @@
         <h1>Лаборатория</h1>
         <p class="lead">Откройте пример или создайте эскиз с нуля. Здесь работает OurPaint Desktop с ImGui и решателем DCM.</p>
       </div>
-      <iframe class="lab-frame" title="Редактор OurPaint Desktop ImGui" src="https://ourpaint-cad-preview.fluffyslug1024.chatgpt.site/cad/" allow="fullscreen" allowfullscreen></iframe>
+      <section class="lab-editor" id="lab-editor" aria-label="Редактор OurPaint Desktop ImGui">
+        <div class="cad-toolbar">
+          <strong>Эскиз</strong>
+          <div class="cad-actions">
+            <button type="button" id="new" disabled>Новый</button>
+            <button type="button" id="open" disabled>Открыть .ourp</button>
+            <button type="button" id="save" disabled>Скачать .ourp</button>
+            <button type="button" id="example" disabled>Пример</button>
+            <button type="button" id="fullscreen" disabled>На весь экран</button>
+          </div>
+          <input id="file" type="file" hidden accept=".ourp,application/octet-stream">
+        </div>
+        <div class="cad-area"><canvas id="canvas" tabindex="0" aria-label="Холст эскиза"></canvas></div>
+        <div class="cad-foot"><output id="cad-status" role="status">Загружаю OurPaint Desktop…</output><span>ImGui · WebGL 2</span></div>
+        <noscript>Для запуска OurPaint Desktop включите JavaScript и WebAssembly.</noscript>
+      </section>
       <div class="lab-tools">
         <span>Нужен WebGL 2. Чтобы сохранить изменения, скачайте файл .ourp.</span>
-        <a href="https://ourpaint-cad-preview.fluffyslug1024.chatgpt.site/cad/">Открыть редактор отдельно</a>
       </div>
     </main>
     <footer class="site-footer"><span>OurPaintTeam</span><a href="https://github.com/OurPaintTeam/">GitHub</a></footer>

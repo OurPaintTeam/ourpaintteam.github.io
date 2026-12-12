@@ -1,0 +1,16 @@
+.lab-editor{display:flex;flex-direction:column;min-width:0;height:clamp(475px,72vh,850px);overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.lab-editor .cad-toolbar,.lab-editor .cad-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding:9px 13px;background:var(--panel)}
+.lab-editor .cad-toolbar{border-bottom:1px solid var(--line)}
+.lab-editor .cad-toolbar strong{font-size:14px}
+.lab-editor .cad-actions{display:flex;gap:5px;flex-wrap:wrap}
+.lab-editor .cad-actions button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 9px;min-height:32px;font-size:13px}
+.lab-editor .cad-actions button:hover:not(:disabled){background:var(--hover);color:var(--accent)}
+.lab-editor .cad-actions button:disabled{opacity:.55}
+.lab-editor .cad-area{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;background:var(--code)}
+.lab-editor .cad-area canvas{border:0;display:block;width:100%!important;height:100%!important;touch-action:none}
+.lab-editor .cad-area canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lab-editor .cad-foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.lab-editor .cad-foot output{min-width:0;overflow-wrap:anywhere}
+.lab-editor .cad-foot span{white-space:nowrap}
+.lab-editor:fullscreen{height:100%;width:100%;border:0;border-radius:0}
+@media(max-width:760px){.lab-editor{height:clamp(465px,72vh,650px)}.lab-editor .cad-actions button{font-size:12px}}

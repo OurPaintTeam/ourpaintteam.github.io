@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Запустите OurPaint Desktop в браузере: эскизы, ограничения и файлы .ourp.">
+  <title>Лаборатория · OurPaint</title>
+  <link rel="icon" href="logo.ico">
+  <link rel="stylesheet" href="style.css?v=lab1">
+  <style>
+    .lab-page .workspace{margin-left:0}
+    .lab-page .lab-main,.lab-page .breadcrumbs,.lab-page .site-footer{max-width:1450px}
+    .lab-page .lab-main{min-height:0;padding-bottom:30px}
+    .lab-page .lab-intro{padding-bottom:22px}
+    .lab-kicker{color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.06em;margin:0 0 6px}
+    .lab-page .lab-intro h1{margin-top:0}
+    .lab-frame{display:block;width:100%;height:clamp(475px,72vh,850px);border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+    .lab-tools{display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:13px}
+    .lab-tools a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+    .lab-page .header-actions{margin-left:auto}
+    .lab-page .site-footer{padding-inline:56px}
+    @media(max-width:760px){.lab-page .site-footer{padding-inline:0}.lab-frame{height:clamp(465px,72vh,650px)}}
+    @media(max-width:390px){.lab-page .brand b{display:none}}
+  </style>
+</head>
+<body class="lab-page">
+  <script>try{if(localStorage.getItem('ourpaint-theme')==='dark')document.body.classList.add('dark')}catch{}</script>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <a class="brand" href="./#home" aria-label="OurPaint, главная"><img src="logo.png" alt="" width="28" height="28"><b>OurPaint</b><span>Docs</span></a>
+    <nav class="top-nav" aria-label="Основные разделы">
+      <a href="./#home">Документация</a>
+      <a href="./#downloads">Скачать</a>
+      <a class="active" href="lab.html" aria-current="page">Лаборатория</a>
+      <a href="./#responsibility">Команда</a>
+    </nav>
+    <a class="mobile-lab-link" href="./#downloads">Скачать</a>
+    <a class="mobile-lab-link" href="lab.html" aria-current="page">Лаборатория</a>
+    <div class="header-actions">
+      <button id="theme" type="button" aria-label="Переключить тему" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="workspace">
+    <div class="breadcrumbs"><a href="./#home">Документация</a><span>/</span><span>Лаборатория</span></div>
+    <main id="main" class="lab-main" tabindex="-1">
+      <div class="home-intro lab-intro">
+        <p class="lab-kicker">OURPAINT DESKTOP · WEB</p>
+        <h1>Лаборатория</h1>
+        <p class="lead">Откройте пример или создайте эскиз с нуля. Здесь работает OurPaint Desktop с ImGui и решателем DCM.</p>
+      </div>
+      <iframe class="lab-frame" title="Редактор OurPaint Desktop ImGui" src="https://ourpaint-cad-preview.fluffyslug1024.chatgpt.site/cad/" allow="fullscreen" allowfullscreen></iframe>
+      <div class="lab-tools">
+        <span>Нужен WebGL 2. Чтобы сохранить изменения, скачайте файл .ourp.</span>
+        <a href="https://ourpaint-cad-preview.fluffyslug1024.chatgpt.site/cad/">Открыть редактор отдельно</a>
+      </div>
+    </main>
+    <footer class="site-footer"><span>OurPaintTeam</span><a href="https://github.com/OurPaintTeam/">GitHub</a></footer>
+  </div>
+  <script>
+    const themeButton=document.getElementById('theme');
+    function syncTheme(){themeButton.setAttribute('aria-pressed',String(document.body.classList.contains('dark')));}
+    themeButton.addEventListener('click',()=>{document.body.classList.toggle('dark');try{localStorage.setItem('ourpaint-theme',document.body.classList.contains('dark')?'dark':'light');}catch{}syncTheme();});
+    syncTheme();
+  </script>
+</body>
+</html>

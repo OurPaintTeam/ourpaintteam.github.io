@@ -22,8 +22,8 @@
     .cad-foot:has(output:empty){display:none}
   </style>
   <link rel="stylesheet" href="lab-assets/cad-shell.css">
-  <script defer src="lab-assets/cad-shell.js?v=clean2"></script>
-  <script defer src="lab-assets/ourpaint_imgui.js"></script>
+  <script defer src="lab-assets/cad-shell-v2.js"></script>
+  <script defer src="lab-assets/ourpaint_imgui-v2.js"></script>
 </head>
 <body class="lab-page">
   <script>try{if(localStorage.getItem('ourpaint-theme')==='dark')document.body.classList.add('dark')}catch{}</script>
@@ -59,7 +59,7 @@
             <button type="button" id="new" disabled>Новый</button>
             <button type="button" id="open" disabled>Открыть .ourp</button>
             <button type="button" id="save" disabled>Скачать .ourp</button>
-            <button type="button" id="example" disabled>Пример</button>
+            <button type="button" id="example" title="Кронштейн Pololu 2266 (NEMA 17)" disabled>Пример</button>
             <button type="button" id="fullscreen" disabled>На весь экран</button>
           </div>
           <input id="file" type="file" hidden accept=".ourp,application/octet-stream">
